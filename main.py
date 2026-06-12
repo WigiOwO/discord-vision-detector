@@ -26,6 +26,23 @@ while True:
     # 5. Dilate the white spots to fill in holes (makes objects easier to see)
     thresh = cv2.dilate(thresh, None, iterations=2)
 
+    # 6. Find boundaries (contours) of the white shapes
+    contours ,_ = cv2.findContours(thresh.copy(), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    for contour in contours:
+        # If the moving object is too small, ignore it (adjust 5000 based on your camera)
+        if cv2.contourArea(contour) < 2000:
+            continue
+        
+        # Get the coordinates of a bounding box around the moving object
+        (x, y, w, h) = cv2.boundingRect(contour)
+
+        # Draw a green rectangle on the original color frame
+        # (0, 255, 0) is green in BGR color space. '2' is the line thickness
+        cv2.rectangle(frame, (x,y), (x+w, y+h), (0,255,0), 2)
+
+        print("Motion Detectedq!")
+
     # Show the windows
     cv2.imshow("Webcam Feed", frame)
     cv2.imshow("Motion Mask (The Math)", thresh)
