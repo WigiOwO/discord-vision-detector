@@ -1,4 +1,8 @@
-import cv2
+import cv2, requests, time, os
+
+# Webhook
+DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1514821514044772544/-PiVuZz0qRBpa3Y8HnC_NU7AiSNcGsRokemXBBD_t2onhDlB4HS0GGNU_gj1Q5nry_VG"
+
 
 cap = cv2.VideoCapture(0)
 
@@ -7,10 +11,15 @@ ret, first_frame = cap.read()
 first_gray = cv2.cvtColor(first_frame, cv2.COLOR_BGR2GRAY)
 first_gray = cv2.GaussianBlur(first_gray, (21, 21), 0)
 
+# Cooldown variables
+last_notification_time = 0
+COOLDOWN_SECONDS = 10 # Wait 10 seconds before another alert
+
 while True:
     ret, frame = cap.read()
     if not ret:
         break
+    motion_detected = False
     
     # 2. Convert the current frame to grayscale and blur it
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
@@ -31,7 +40,7 @@ while True:
 
     for contour in contours:
         # If the moving object is too small, ignore it (adjust 5000 based on your camera)
-        if cv2.contourArea(contour) < 2000:
+        if cv2.contourArea(contour) < 4000:
             continue
         
         # Get the coordinates of a bounding box around the moving object
@@ -40,12 +49,34 @@ while True:
         # Draw a green rectangle on the original color frame
         # (0, 255, 0) is green in BGR color space. '2' is the line thickness
         cv2.rectangle(frame, (x,y), (x+w, y+h), (0,255,0), 2)
+        motion_detected = True
+    
+    # If motion detected AND we are past cooldown time
+    current_time = time.time()
+    if motion_detected and (current_time - last_notification_time > COOLDOWN_SECONDS):
+        print("Sending alert to Discord...")
 
-        print("Motion Detectedq!")
+        # 1. Save the current frame as an image locally
+        image_path = "snapshot.jpg"
+        cv2.imwrite(image_path, frame)
+
+        # 2. Package the file and send it via POST request to Discord
+        with open(image_path, "rb") as f:
+            payload = {'content': "Motion Detected"}
+            files = {'files': (image_path, f, "image/jpeg")}
+
+            try: 
+                response = requests.post(DISCORD_WEBHOOK, data=payload, files=files)
+                if response.status_code == 200 or response.status_code == 204:
+                    print("Alert successful")
+                    last_notification_time = current_time
+                else:
+                    print(f"Failed to send: {response.status_code}")
+            except Exception as e:
+                print(f"Network Error: {e}")
 
     # Show the windows
     cv2.imshow("Webcam Feed", frame)
-    cv2.imshow("Motion Mask (The Math)", thresh)
 
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
