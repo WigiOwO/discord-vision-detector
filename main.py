@@ -1,8 +1,14 @@
 import cv2, requests, time, os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Webhook
-DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1514821514044772544/-PiVuZz0qRBpa3Y8HnC_NU7AiSNcGsRokemXBBD_t2onhDlB4HS0GGNU_gj1Q5nry_VG"
+DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK")
 
+if not DISCORD_WEBHOOK_URL:
+    print("Error: DISCORD_WEBHOOK_URL environment variable not found!")
+    exit()
 
 cap = cv2.VideoCapture(0)
 
