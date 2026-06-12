@@ -72,7 +72,7 @@ while True:
             files = {'files': (image_path, f, "image/jpeg")}
 
             try: 
-                response = requests.post(DISCORD_WEBHOOK, data=payload, files=files)
+                response = requests.post(DISCORD_WEBHOOK_URL, data=payload, files=files)
                 if response.status_code == 200 or response.status_code == 204:
                     print("Alert successful")
                     last_notification_time = current_time
